@@ -1,0 +1,66 @@
+"use client";
+import { useFormState } from "react-dom";
+import { storeData } from "@/components/dashboard/about/actions";
+import { SubmitButton } from "@/components/dashboard/about/button";
+import { useState } from "react";
+import RichTextEditor from "@/components/pageComponent/textEditor/tipTap";
+
+const CreateInfoRegis = () => {
+  const [state, formAction] = useFormState(storeData, null);
+  const [post, setPost] = useState("");
+  const onChange = (content: string) => {
+    setPost(content);
+    console.log(content);
+  };
+  return (
+    <div className="min-h-screen flex items-center justify-center br-slate-100">
+      <div className="bg-white rounded-sm shadow p-8">
+        <h1 className="text-2xl font-bold mb-5">Upload Logo</h1>
+        <form action={formAction}>
+          <div className="mb-4 pt-2">
+            <input
+              type="text"
+              name="title"
+              className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+              placeholder="Title..."
+            />
+            <div aria-live="polite" aria-atomic="true">
+              <p className="text-sm text-red-500 mt-2">{state?.error?.title}</p>
+            </div>
+          </div>
+          <div className="mb-4 pt-2">
+            <input
+              type="text"
+              name="subTitle"
+              className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+              placeholder="Sub-Title..."
+            />
+            <div aria-live="polite" aria-atomic="true">
+              <p className="text-sm text-red-500 mt-2">
+                {state?.error?.subTitle}
+              </p>
+            </div>
+          </div>
+          <div className="mb-4 pt-2">
+            <input
+              type="text"
+              name="isi"
+              className="hidden"
+              placeholder="Content..."
+              value={post}
+            />
+            <div aria-live="polite" aria-atomic="true">
+              <p className="text-sm text-red-500 mt-2">{state?.error?.isi}</p>
+            </div>
+          </div>
+          <RichTextEditor content={post} onChange={onChange} />
+          <div className="mb-4 pt-4">
+            <SubmitButton label="upload" />
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};
+
+export default CreateInfoRegis;

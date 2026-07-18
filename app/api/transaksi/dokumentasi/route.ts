@@ -1,0 +1,83 @@
+import { NextRequest, NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { auth } from "@/auth";
+import nextBase64 from "next-base64";
+import { imageDokTrans, ticket, transaksi } from "@prisma/client";
+
+const Auth = nextBase64.encode(
+  `${process.env.NEXT_PUBLIC_MIDTRANS_SERVER_KEY}` + ":",
+);
+const fetchTrans = async (id: string) => {
+  const response = await fetch(
+    `${process.env.NEXT_PUBLIC_MIDTRANS_STATUS_URL}/${id}/status`,
+    {
+      method: "GET",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+        Authorization: `Basic ${Auth}`,
+      },
+    },
+  );
+  const requestData = await response.json();
+  return requestData;
+};
+
+export async function GET() {
+  const session: any = await auth();
+  let transaksi: transaksi[];
+  let items: imageDokTrans[];
+
+  if (session) {
+    const tr = await prisma.transaksi.findMany({
+      where: {
+        idUser: session.user.id,
+        statusBayar: "Menunggu Pembayaran",
+        metodeBayar: "online",
+        jenisProduk: "dokumentasi",
+      },
+    });
+    if (tr.length > 0) {
+      tr.map(async (item) => {
+        const transFetch = await fetchTrans(item.id);
+        if (transFetch.status_code === "200") {
+          try {
+            await prisma.transaksi.update({
+              where: { id: item.id },
+              data: {
+                statusBayar: "Lunas",
+                pelunas: "midtrans",
+              },
+            });
+            await prisma.imageDokTrans.updateMany({
+              where: { idTransaksi: item.id },
+              data: {
+                isActive: true,
+                pelunas: "midtrans",
+              },
+            });
+          } catch (error) {
+            return { message: "failed" };
+          }
+        }
+      });
+    }
+    const updateTrans = await prisma.transaksi.findMany({
+      where: {
+        idUser: session.user.id,
+        jenisProduk: "dokumentasi",
+        statusBayar: { not: "pendahuluan" },
+      },
+      orderBy: { createdAt: "desc" },
+    });
+    transaksi = updateTrans;
+    items = await prisma.imageDokTrans.findMany({
+      where: { idUser: session.user.id },
+    });
+  } else {
+    transaksi = [];
+    items = [];
+  }
+
+  return NextResponse.json({ session, transaksi, items });
+}

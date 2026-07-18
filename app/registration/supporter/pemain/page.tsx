@@ -1,0 +1,742 @@
+"use client";
+import Navbar from "@/components/pageComponent/navbar/page";
+import Image from "next/image";
+import { useEffect, useState } from "react";
+import { pemainSup, User } from "@prisma/client";
+import Link from "next/link";
+import QRCodeImage from "@/components/pageComponent/qrcode/qrCodeImage";
+import { Html5QrcodeScanner } from "html5-qrcode";
+import { useSearchParams } from "next/navigation";
+import { FiArrowDown, FiArrowUp } from "react-icons/fi";
+import ScrollToTop from "@/components/pageComponent/pageToTop";
+import { useFormState, useFormStatus } from "react-dom";
+import {
+  fillDataPemainUpdate,
+  resetPemain,
+} from "@/components/registration/supporter/pemain/actions";
+import { IoMdClose } from "react-icons/io";
+import { SubmitButton } from "@/components/dashboard/pemain/button";
+import QRCode from "@/components/pageComponent/qrcode/qrCode";
+import { ImageEvent } from "@/components/pageComponent/image/event";
+
+const ResetBtn = () => {
+  const { pending } = useFormStatus();
+  return (
+    <button type="submit" disabled={pending}>
+      {pending ? "Reseting..." : "Reset"}
+    </button>
+  );
+};
+
+const ScanPemainPage = () => {
+  const search = useSearchParams();
+  const idUser = search.get("idUser");
+  const [bayar, setBayar] = useState(false);
+  const [session, setSession] = useState();
+  const [role, setRole] = useState("");
+  const [user, setUser] = useState<User>();
+  const [pemain, setPemain] = useState<pemainSup>();
+  const [scanResult, setScanResult] = useState("");
+  const [qrMyId, setQrMyId] = useState(false);
+  const fetching = async (url: string) => {
+    await fetch(url)
+      .then((res) => {
+        return res.json();
+      })
+      .then((data) => {
+        setSession(data.session);
+        setRole(data.role);
+        setUser(data.user);
+        setPemain(data.pemain);
+        setResScan("");
+        setLoading(false);
+        setIdPemain("");
+        setKlik(false);
+        window.scrollTo(0, 0);
+      });
+  };
+  useEffect(() => {
+    fetching(`/api/supporter/registrasi?idUser=${idUser}`);
+  }, []);
+
+  // SCAN PEMAIN
+  const [metode, setMetode] = useState("input");
+  const [kode, setKode] = useState("");
+  const [submitScan, setSubmitScan] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [resScan, setResScan] = useState("");
+  const [resError, setResError] = useState("");
+  useEffect(() => {
+    if (scanResult !== "") {
+      setKode(scanResult);
+    }
+  }, [scanResult]);
+
+  useEffect(() => {
+    const fetchScan = async (url: string) => {
+      const file = {
+        metode,
+        idUser,
+        kodeScan: kode,
+        nama: user?.name,
+        email: user?.email,
+      };
+      await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(file),
+      })
+        .then((res) => {
+          return res.json();
+        })
+        .then((data) => {
+          setResScan(data.res);
+          setKode("");
+          setSubmitScan("");
+        });
+    };
+    if (submitScan !== "") {
+      fetchScan(`/api/registration/supporter/pemain`);
+    }
+  }, [submitScan]);
+
+  useEffect(() => {
+    if (resScan === "success") {
+      fetching(`/api/supporter/registrasi?idUser=${idUser}`);
+      setBayar(false);
+      window.scrollTo(0, 0);
+    } else if (resScan === "error") {
+      setResError("Proses Tidak Berhasil");
+    } else if (resScan === "no") {
+      setResError("ID Squad Tidak Sesuai");
+      setLoading(false);
+    }
+  }, [resScan]);
+
+  const scanning = () => {
+    const scanner = new Html5QrcodeScanner(
+      "reader",
+      {
+        qrbox: {
+          width: 250,
+          height: 250,
+        },
+        fps: 5,
+        rememberLastUsedCamera: false,
+      },
+      /* verbose= */ false,
+    );
+    scanner.render(success, error);
+    function success(result: any) {
+      scanner.clear();
+      setScanResult(result);
+    }
+    function error(err: any) {
+      console.warn(err);
+    }
+  };
+  useEffect(() => {
+    if (metode === "scan") {
+      scanning();
+    }
+  }, [metode]);
+
+  useEffect(() => {
+    const fetchScan = async (url: string) => {
+      const file = {
+        metode,
+        idUser,
+        kodeScan: kode,
+        nama: user?.name,
+        email: user?.email,
+      };
+      await fetch(url, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify(file),
+      })
+        .then((res) => {
+          return res.json();
+        })
+        .then((data) => {
+          setResScan(data.res);
+          setKode("");
+          setSubmitScan("");
+        });
+    };
+    if (kode !== "" && metode === "scan") {
+      fetchScan(`/api/registration/supporter/pemain`);
+    }
+  }, [kode]);
+
+  const submitButton = (
+    <div
+      className={`my-10 p-2 text-center rounded-xl shadow-md ${loading == true ? `bg-slate-500 text-white` : `bg-slate-700 text-white`}`}
+      onClick={() => {
+        setSubmitScan("submit");
+        setLoading(true);
+      }}
+    >
+      {loading == true ? `Processing` : `Submit`}
+    </div>
+  );
+
+  //SET PEMAIN
+  //FORM PEMAIN
+  const [klik, setKlik] = useState(false);
+  const [myPemain, setMyPemain] = useState<pemainSup>();
+  const [idPemain, setIdPemain] = useState("");
+  const [gagal, setGagal] = useState("");
+  const [state, formAction] = useFormState(
+    fillDataPemainUpdate.bind(null, idPemain),
+    null,
+  );
+
+  const [nama, setNama] = useState("");
+  const [noTelp, setNoTelp] = useState("");
+
+  //reset pemain
+  const [stateReset, formActionReset] = useFormState(
+    resetPemain.bind(null, idPemain),
+    null,
+  );
+
+  useEffect(() => {
+    if (state?.message === "success") {
+      fetching(`/api/supporter/registrasi?idUser=${idUser}`);
+    }
+  }, [state]);
+
+  useEffect(() => {
+    if (stateReset?.message === "success") {
+      fetching(`/api/supporter/registrasi?idUser=${idUser}`);
+    }
+  }, [stateReset]);
+
+  return (
+    <div className="">
+      <Navbar data={user} role={role} />
+      <div className="h-20 laptop:h-24"></div>
+      <ScrollToTop />
+      <div className="laptop:flex laptop:justify-center">
+        <div className="laptop:w-[50%]">
+          {session ? (
+            <div className="">
+              {pemain ? (
+                <div className="">
+                  <div className="bg-slate-100 my-6" key={pemain?.id}>
+                    <div className="font-bold p-4 text-2xl">
+                      <p>
+                        #{" "}
+                        {pemain.statusVerif === "lolos"
+                          ? `MY ID CARD`
+                          : `REGISTRATION`}
+                      </p>
+                    </div>
+                    <div className="">
+                      <div className="text-center">
+                        <div className="my-4 flex justify-center">
+                          {/* <Image
+                        src={pemain ? pemain.foto : "/user.jpg"}
+                        alt=""
+                        width={160}
+                        height={160}
+                        className="w-[160px] rounded-xl"
+                      /> */}
+                          <ImageEvent
+                            src={pemain ? pemain.keyFoto : "/user.jpg"}
+                            alt="/user.jpg"
+                            width={160}
+                            height={160}
+                            myClass="w-[160px] rounded-xl"
+                          />
+                        </div>
+                        <div className="text-xs text-center mt-2">
+                          <p className="italic text-slate-500">ID Player : </p>
+                          <p className="font-bold tracking-wide mt-1">
+                            {pemain.idUser}
+                          </p>
+                        </div>
+                      </div>
+                      <div className="text-xs mx-4 mt-4 mb-2">
+                        <div className="text-slate-500">Nama Lengkap :</div>
+                        <div className="text-black font-bold tracking-wide my-1 bg-white">
+                          {pemain?.nama}
+                        </div>
+                      </div>
+                      <div className="text-xs mx-4 my-2">
+                        <div className="text-slate-500">Email :</div>
+                        <div className="text-black font-bold tracking-wide my-1 bg-white">
+                          {pemain?.email}
+                        </div>
+                      </div>
+                      <div className="flex">
+                        <div className="w-1/2">
+                          <div className="text-xs mx-4 my-2">
+                            <div className="text-slate-500">Tim Sekolah :</div>
+                            <div className="text-black font-bold tracking-wide my-1 bg-white">
+                              {pemain?.sekolah}
+                            </div>
+                          </div>
+                          <div
+                            className={
+                              pemain.statusVerif === "lolos" ? `hidden` : ``
+                            }
+                          >
+                            <div className="text-xs mx-4 my-2">
+                              <div className="text-slate-500">
+                                Status Verifikasi :
+                              </div>
+                              <div className="bg-green-400 text-center text-black font-bold tracking-wide my-1 bg-white">
+                                {pemain?.statusVerif}
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                        <div className="w-1/2">
+                          <div className="text-xs mx-4 my-2">
+                            <div className="text-slate-500">Jabatan :</div>
+                            <div className="text-black font-bold tracking-wide my-1 bg-white">
+                              {pemain?.jabatan}
+                            </div>
+                          </div>
+                          <div className="text-xs mx-4 my-2">
+                            <div className="text-slate-500">No HP / Wa :</div>
+                            <div className="text-black font-bold tracking-wide my-1 bg-white">
+                              {pemain?.noTelp}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                    <div className="">
+                      <div className="">
+                        {pemain.statusVerif === "Belum Terverifikasi" ? (
+                          <div className="">
+                            <div
+                              className={`flex py-2 justify-around items-center mt-4 cursor-pointer`}
+                            >
+                              <div
+                                onClick={() => {
+                                  setKlik(!klik);
+                                  setMyPemain(pemain);
+                                  setIdPemain(pemain.id);
+                                  setNama(pemain.nama || "");
+                                }}
+                                className="bg-slate-700 text-white rounded-md px-10 py-1 shadow-md"
+                              >
+                                Isi Data
+                              </div>
+                              <div>
+                                <form
+                                  action={formActionReset}
+                                  className="shadow-md bg-stone-100 text-red-500 rounded-md px-10 py-1"
+                                >
+                                  <div
+                                    className=""
+                                    onClick={() => setIdPemain(pemain.id)}
+                                  >
+                                    <ResetBtn />
+                                  </div>
+                                </form>
+                              </div>
+                            </div>
+                          </div>
+                        ) : (
+                          <div className=""></div>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                  <div
+                    className={
+                      bayar
+                        ? `flex items-center justify-center br-slate-100`
+                        : `hidden`
+                    }
+                  >
+                    <button
+                      className={`mx-1 px-8 py-2 rounded-md ${
+                        metode === "input"
+                          ? `bg-slate-500 text-white`
+                          : `bg-stone-100`
+                      }`}
+                      onClick={() => {
+                        setMetode("input");
+                        setResError("");
+                        setResScan("");
+                        setLoading(false);
+                      }}
+                    >
+                      Input
+                    </button>
+                    <button
+                      className={`mx-1 px-8 py-2 rounded-md ${
+                        metode === "scan"
+                          ? `bg-slate-500 text-white`
+                          : `bg-stone-100`
+                      }`}
+                      onClick={() => {
+                        setMetode("scan");
+                        setResError("");
+                        setResScan("");
+                        setLoading(false);
+                      }}
+                    >
+                      Scan
+                    </button>
+                  </div>
+                  <div
+                    className={
+                      bayar
+                        ? `flex items-center justify-center br-slate-100`
+                        : `hidden`
+                    }
+                  >
+                    {metode === "scan" ? (
+                      <div className="flex items-center justify-center br-slate-100">
+                        <div className="bg-white rounded-sm shadow p-8">
+                          <h1 className="text-2xl font-bold mb-5">
+                            Scan ID Squad
+                          </h1>
+                          <div>
+                            {scanResult ? (
+                              <div className="mx-4 my-32 text-center">
+                                <form>
+                                  <div className="mb-4 pt-2">
+                                    <input
+                                      type="text"
+                                      name="kodeScan"
+                                      className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+                                      value={scanResult ? scanResult : ""}
+                                      autoComplete="off"
+                                    />
+                                  </div>
+                                  {submitButton}
+                                </form>
+                                {resScan === "no" && (
+                                  <div aria-live="polite" aria-atomic="true">
+                                    <p className="text-sm text-red-500 mt-2">
+                                      {resError}
+                                    </p>
+                                  </div>
+                                )}
+                              </div>
+                            ) : (
+                              <div className="mx-4 my-32">
+                                <div id="reader"></div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="flex items-center justify-center br-slate-100">
+                        <div className="bg-white rounded-sm shadow p-8">
+                          <h1 className="text-2xl font-bold mb-5">
+                            Input ID Squad
+                          </h1>
+                          <form>
+                            <div className="mb-4 pt-2">
+                              <input
+                                type="text"
+                                name="kodeScan"
+                                className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+                                placeholder="ID Squad..."
+                                onChange={(e: any) => setKode(e.target.value)}
+                                autoComplete="off"
+                              />
+                            </div>
+                            {submitButton}
+                          </form>
+                          {resScan === "no" && (
+                            <div aria-live="polite" aria-atomic="true">
+                              <p className="text-sm text-red-500 mt-2">
+                                {resError}
+                              </p>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                  <div
+                    className={
+                      pemain.statusVerif === "lolos"
+                        ? `text-center my-10`
+                        : `hidden`
+                    }
+                  >
+                    <button
+                      className="bg-slate-700 py-2 px-10 rounded-md text-white shadow-md"
+                      onClick={() => setQrMyId(true)}
+                    >
+                      Show QR ID
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="my-12">
+                  <div className="flex justify-center">
+                    <button
+                      className={`mx-1 px-8 py-2 rounded-md ${
+                        metode === "input"
+                          ? `bg-slate-500 text-white`
+                          : `bg-stone-100`
+                      }`}
+                      onClick={() => {
+                        setMetode("input");
+                        setResError("");
+                        setResScan("");
+                        setLoading(false);
+                      }}
+                    >
+                      Input
+                    </button>
+                    <button
+                      className={`mx-1 px-8 py-2 rounded-md ${
+                        metode === "scan"
+                          ? `bg-slate-500 text-white`
+                          : `bg-stone-100`
+                      }`}
+                      onClick={() => {
+                        setMetode("scan");
+                        setResError("");
+                        setResScan("");
+                        setLoading(false);
+                      }}
+                    >
+                      Scan
+                    </button>
+                  </div>
+                  {metode === "scan" ? (
+                    <div className="flex items-center justify-center br-slate-100">
+                      <div className="bg-white rounded-sm shadow p-8">
+                        <h1 className="text-2xl font-bold mb-5">
+                          Scan ID Squad
+                        </h1>
+                        <div>
+                          {scanResult ? (
+                            <div className="mx-4 my-32 text-center">
+                              <form>
+                                <div className="mb-4 pt-2">
+                                  <input
+                                    type="text"
+                                    name="kodeScan"
+                                    className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+                                    value={scanResult ? scanResult : ""}
+                                    autoComplete="off"
+                                  />
+                                </div>
+                                {submitButton}
+                              </form>
+                              {resScan === "no" && (
+                                <div aria-live="polite" aria-atomic="true">
+                                  <p className="text-sm text-red-500 mt-2">
+                                    {resError}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          ) : (
+                            <div className="mx-4 my-32">
+                              <div id="reader"></div>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="flex items-center justify-center br-slate-100">
+                      <div className="bg-white rounded-sm shadow p-8">
+                        <h1 className="text-2xl font-bold mb-5">
+                          Input ID Squad
+                        </h1>
+                        <form>
+                          <div className="mb-4 pt-2">
+                            <input
+                              type="text"
+                              name="kodeScan"
+                              className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+                              placeholder="ID Squad..."
+                              onChange={(e: any) => setKode(e.target.value)}
+                              autoComplete="off"
+                            />
+                          </div>
+                          {submitButton}
+                        </form>
+                        {resScan === "no" && (
+                          <div aria-live="polite" aria-atomic="true">
+                            <p className="text-sm text-red-500 mt-2">
+                              {resError}
+                            </p>
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+          ) : (
+            <div className="mx-4 mb-4">
+              <div className="text-[14px]">
+                <p className="font-bold">Note :</p>
+                <p className="text-justify">
+                  Untuk melakukan REGISTRASI SUPPORTER SQUAD, anda harus
+                  memiliki akun ISL ID. Silahkan login akun anda atau registrasi
+                  akun jika belum punya.
+                </p>
+              </div>
+              <div className="mx-8 my-4 rounded-md text-white bg-gradient-to-l from-blue-700/90 from-10% via-sky-600/75 via-30% to-indigo-500/90 to-90% flex justify-center p-2">
+                <Link href={`/login`} className="tracking-[4px]">
+                  LOGIN / REGISTER
+                </Link>
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+      <div
+        className={`${
+          klik ? `top-0 opacity-100` : `-top-[100%] opacity-0`
+        } w-full bg-stone-500/80 fixed laptop:w-[100%] h-screen overflow-y-scroll z-50 ease-out duration-300 delay-300`}
+      >
+        <div className="mt-10 bg-white p-4 rounded-xl min-h-[80%] laptop:mx-[20%]">
+          <div className="flex justify-between">
+            <button
+              onClick={() => {
+                setKlik(!klik);
+              }}
+              className="font-bold text-stone-700 rounded-md cursor-pointer"
+            >
+              <IoMdClose size={20} />
+            </button>
+          </div>
+          <div className="mt-4">
+            <p className="font-bold text-xl text-center bg-stone-100 rounded-md p-2">
+              FORM {myPemain?.jabatan === "pemain" ? `PEMAIN` : `OFFICIAL`}
+            </p>
+            <div>
+              <form action={formAction} className="mx-6">
+                <input
+                  type="text"
+                  name="metode"
+                  className="hidden"
+                  defaultValue={"single"}
+                />
+                <div className="mb-2 pt-2">
+                  <p className="text-xs font-bold my-2">Nama Lengkap :</p>
+                  <input
+                    type="text"
+                    name="nama"
+                    className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+                    placeholder="Nama Lengkap..."
+                    onChange={(e: any) => setNama(e.target.value)}
+                    value={nama}
+                  />
+                  <div aria-live="polite" aria-atomic="true">
+                    <p className="text-sm text-red-500 mt-2">
+                      {state?.error?.nama}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mb-2 pt-2">
+                  <p className="text-xs font-bold my-2">
+                    Nomor Telp/ Whatsapp :
+                  </p>
+                  <input
+                    type="text"
+                    name="noTelp"
+                    className="py-2 px-4 rounded-sm border border-gray-400 w-full"
+                    placeholder="Nomor Telp / Whatsapp..."
+                    onChange={(e: any) => setNoTelp(e.target.value)}
+                    value={noTelp}
+                  />
+                  <div aria-live="polite" aria-atomic="true">
+                    <p className="text-sm text-red-500 mt-2">
+                      {state?.error?.noTelp}
+                    </p>
+                  </div>
+                </div>
+
+                <div className="mb-4 pt-2">
+                  <p className="text-xs font-bold my-2">
+                    Foto{" "}
+                    {myPemain?.jabatan === "pemain" ? `Pemain` : `Official`} :
+                  </p>
+                  <input
+                    type="file"
+                    name="foto"
+                    className="file:py-2 file:px-4 file:mr-4 file:rounded-sm file:border-0 file:bg-gray-200 hover:file:bg-gray-300 file:cursor-pointer border border-gray-400 w-full"
+                  />
+                  <div aria-live="polite" aria-atomic="true">
+                    <p className="text-sm text-red-500 mt-2">
+                      {state?.error?.foto}
+                    </p>
+                  </div>
+                </div>
+                <div className="mb-2 pt-4">
+                  <SubmitButton label="upload" />
+                </div>
+              </form>
+              <div className="text-center my-4 bg-stone-100 mx-2 p-2">
+                <p>Pastikan data diri yang anda masukkan benar dan sesuai.</p>
+              </div>
+              <div className="text-center text-xs italic text-slate-500">
+                <p>
+                  Jika sudah melakukan registrasi awal, tunggu informasi
+                  berikutnya dari panitia penyelenggara.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div
+        className={`${
+          qrMyId ? `top-0 ease-out` : `-top-[100%] hidden ease-out`
+        } w-full bg-stone-500/80 fixed laptop:w-[100%] h-screen overflow-y-scroll z-50 duration-300 delay-300`}
+      >
+        <div className="mt-10 bg-white p-4 rounded-xl min-h-[80%]">
+          <div className="flex justify-between">
+            <button
+              onClick={() => {
+                setQrMyId(!qrMyId);
+              }}
+              className="font-bold text-stone-700 rounded-md cursor-pointer"
+            >
+              <IoMdClose size={20} />
+            </button>
+          </div>
+          <div className="mt-4">
+            <p className="font-bold text-xl text-center bg-stone-100 rounded-md p-2">
+              MY ID {pemain?.jabatan}
+            </p>
+            <div className="flex justify-center my-10">
+              <QRCodeImage data={pemain?.id || "no data"} width={200} />
+            </div>
+            <div className="text-center text-sm italic">
+              <p>ID for player registration along the event.</p>
+            </div>
+            <div className="text-center my-10">
+              <button
+                className="bg-slate-700 py-2 px-10 rounded-md text-white shadow-md"
+                onClick={() => setQrMyId(false)}
+              >
+                Close
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};
+
+export default ScanPemainPage;

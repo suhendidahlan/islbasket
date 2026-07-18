@@ -1,0 +1,1425 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL") // uses connection pooling
+}
+
+// USERS
+
+model Account {
+  id                String  @id @default(cuid())
+  userId            String  @map("user_id")
+  type              String
+  provider          String
+  providerAccountId String  @map("provider_account_id")
+  refresh_token     String? @db.Text
+  access_token      String? @db.Text
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String? @db.Text
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([provider, providerAccountId])
+  @@map("accounts")
+}
+
+model Session {
+  id           String   @id @default(cuid())
+  sessionToken String   @unique @map("session_token")
+  userId       String   @map("user_id")
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("sessions")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String
+  email         String    @unique
+  emailVerified DateTime? @map("email_verified")
+  image         String    @default("/user.jpg")
+  keyImage      String    @default("/user.jpg")
+  isActive      Boolean   @default(false)
+  password      String?
+  role          String    @default("user")
+  accounts      Account[]
+  sessions      Session[]
+  diskon        Int       @default(0)
+  kredit        Int       @default(0)
+  poin          Int       @default(0)
+  telp          String?
+  alamat        String?
+
+  @@map("users")
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@unique([identifier, token])
+  @@map("verification_tokens")
+}
+
+model tokenDiskon {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  kategori  String
+  jumlah    Int
+  percent   Int
+  nominal   Int
+  poin      Int
+  product   String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model tokenGosok {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  image     String
+  jumlah    Int
+  uraian    String
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model rewardProduct {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  image     String
+  keyImage  String
+  user_id   String?
+  title     String
+  jumlah    String
+  isClaimed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model jabatan {
+  id             String   @id @default(cuid())
+  kategori           String
+  title        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model tokenDisc {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  kategori  String
+  jumlah    Int
+  forProduct  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+model itemsTokenDisc {
+  id        String   @id @default(cuid())
+  idToken   String
+  booked String @default("")
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+model transaksi {
+  id          String   @id @default(cuid())
+  idTransaksi String   @unique
+  idUser      String
+  jenisProduk String
+  metodeBayar String
+  nama        String
+  email       String
+  noTelp      String
+  //produk
+  idProduk    String
+  namaProduk  String
+  harga       Int
+  size        String
+  qty         Int
+  berat       Int
+  keterangan  String?
+  ongkir      Int
+  pajak       Int
+  disc        Int
+  total       Int
+  //shipping
+  kurir       String?
+  alamatKirim String?
+  city        String?
+  hp          String?
+  resi        String?
+  updateKirim String   @default("belum")
+  statusBayar String
+  pelunas     String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model voucherDiskon {
+  id        String   @id @default(cuid())
+  token     String   @unique
+  kategori  String
+  jumlah    Int
+  percent   Int
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// NEWS
+
+model artikel {
+  id        String   @id @default(cuid())
+  gambar    String
+  keyGambar String
+  tema      String
+  title     String
+  subTitle  String
+  isi       String @db.Text
+  penulis   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// REGISTRATION
+
+// 1. BOOKING REGIS
+model bookingRegis {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idTeamUndangan String 
+  nama           String
+  statusUndangan String
+  timSekolah     String
+  noTelp         String
+  jabatan        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 2. TIM UNDANGAN
+model timUndangan {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  namaSekolah    String
+  namaTim        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model infoRegis {
+  id        String   @id @default(cuid())
+  kategori  String
+  title     String
+  isi       String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// COMPETTION
+// 1. COMPETITION
+model kompetisi {
+  id             String   @id @default(cuid())
+  logo           String
+  keyLogo        String
+  poster         String
+  keyPoster      String
+  title          String
+  subTitle       String
+  deskripsi      String
+  isActivePoster String   @default("off")
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 2. KATEGORI REGIONAL
+model kategoriRegional {
+  id          String   @id @default(cuid())
+  poster         String
+  keyPoster      String
+  idKompetisi String
+  title       String
+  isActive Boolean @default(true)
+  isVote Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model venue {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional  String
+  gambar1     String
+  keyGambar1  String
+  gambar2     String
+  keyGambar2  String
+  gambar3     String
+  keyGambar3  String
+  title       String
+  alamat      String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 3. NOMOR TANDING
+model nomorTanding {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  title          String
+  warna          String
+  textColor      String
+  posterTiket    String
+  keyPosterTiket String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 4. BABAK
+model babak {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  title          String
+  jenis          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 5. GROUP STAGE
+model groupStage {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  title          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model knockOut {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  title          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// TEAMS
+// 1. PLAYERS
+model pemain {
+  id              String   @id @default(cuid())
+  idKompetisi     String
+  idRegional      String
+  idNomorTanding  String
+  idTeam          String
+  idUser          String   @unique
+  foto            String   @default("/user.jpg")
+  keyFoto         String   @default("/user.jpg")
+  nama            String?
+  tempatLahir     String?
+  tanggalLahir    String?
+  alamat          String?
+  email           String?
+  noTelp          String?
+  noPunggung      String?
+  jabatan         String
+  posisi          String
+  posMain         String?
+  timSekolah      String
+  noTanding       String
+  //persyaratan
+  kartuPelajar    String   @default("/dokumen.jpg")
+  keyKartuPelajar String   @default("/dokumen.jpg")
+  statement       String   @default("/dokumen.jpg")
+  keyStatement    String   @default("/dokumen.jpg")
+  //screening
+  statusVerif     String   @default("Belum Terverifikasi")
+  statusMain      String?
+  //statistik
+  jmlGol          Int      @default(0)
+  jmlYellowCard   Int      @default(0)
+  jmlRedCard      Int      @default(0)
+  jmlFouls        Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// 2. TEAMS
+model team {
+  id                 String   @id @default(cuid())
+  idKompetisi        String
+  idRegional         String
+  idNomorTanding     String
+  nomorTanding       String
+  kodeAkses          String
+  namaSekolah        String
+  namaTim            String?
+  julukan            String?
+  namaSuporter       String?
+  logo               String
+  keyLogo            String
+  alamat             String?
+  //regis
+  suratPengantar     String   @default("/dokumen.jpg")
+  keySuratPengantar  String   @default("/dokumen.jpg")
+  admJumlah          Int      @default(0)
+  bayarJumlah        Int      @default(0)
+  statusBayar        String   @default("-")
+  //persyaratan
+  suratIjin          String   @default("/dokumen.jpg")
+  keySuratIjin       String   @default("/dokumen.jpg")
+  suratPernyataan    String   @default("/dokumen.jpg")
+  keySuratPernyataan String   @default("/dokumen.jpg")
+  jersey             String   @default("/user.jpg")
+  keyJersey          String   @default("/user.jpg")
+  //verif
+  statusVerif        String   @default("undangan")
+  //prestasi
+  idBabak            String   @default("-")
+  babak              String   @default("-")
+  //akumulasi
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model klasemen {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  idGroup        String
+  idTeam         String
+  nomorTanding   String
+  group          String
+  namaSekolah    String
+  namaTim        String?
+  logo           String
+  //groupStage
+  main           Int      @default(0)
+  golMasuk       Int      @default(0)
+  golBobol       Int      @default(0)
+  golSelisih     Int      @default(0)
+  poin           Int      @default(0)
+  kartuKuning    Int      @default(0)
+  kartuMerah     Int      @default(0)
+  akumulasiKartu Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model gugurTeam {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  idKnockOut     String
+  idTeam         String
+  title          String
+  namaSekolah    String
+  namaTim        String
+  logo           String
+  tanggal        String
+  pukul          String
+  venue          String
+  head           String
+  status         String
+  win            String
+  score          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+//perangkat pertandingan
+model referee {
+  id           String   @id @default(cuid())
+  idKompetisi  String
+  idRegional   String
+  idUser       String   @unique
+  foto         String   @default("/user.jpg")
+  keyFoto      String   @default("/user.jpg")
+  nama         String?
+  tempatLahir  String?
+  tanggalLahir String?
+  alamat       String?
+  email        String?
+  noTelp       String?
+  jabatan      String
+  statusVerif  String   @default("Belum Terverifikasi")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model matchRef {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idPertandingan String
+  idReferee String
+  foto           String   @default("/user.jpg")
+  nama           String
+  jabatan        String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model volunteer {
+  id           String   @id @default(cuid())
+  idKompetisi  String
+  idRegional   String
+  idUser       String   @unique
+  foto         String   @default("/user.jpg")
+  keyFoto      String   @default("/user.jpg")
+  nama         String?
+  tempatLahir  String?
+  tanggalLahir String?
+  alamat       String?
+  email        String?
+  noTelp       String?
+  jabatan      String
+  statusVerif  String   @default("Belum Terverifikasi")
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+// MATCHES
+// 1. HARI
+model hariKe {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional  String
+  title       String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 2. PERTANDINGAN
+model pertandingan {
+  id                    String @id @default(cuid())
+  idKompetisi           String
+  idRegional            String
+  idNomorTanding        String
+  idHari                String
+  idBabak               String
+  idVenue               String
+  //
+  kompetisi             String
+  regional              String
+  nomorTanding          String
+  hariKe                String
+  babak                 String
+  perangkatPertandingan String @default("-")
+  tanggal               String
+  pukul                 String
+  venue                 String
+  suhu                  String @default("-")
+  //team
+  idTeamA               String
+  idTeamB               String
+  logoA                 String
+  logoB                 String
+  timA                  String
+  timB                  String
+  //result
+  scoreA                String @default("-")
+  scoreB                String @default("-")
+  ballPossA             Int    @default(0)
+
+  ballPossB    Int    @default(0)
+  shootA       Int    @default(0)
+  shootB       Int    @default(0)
+  shootOnGoalA Int    @default(0)
+  shootOnGoalB Int    @default(0)
+  idMVP        String @default("-")
+
+  catatan            String   @default("no data")
+  //tiket
+  tiketIsActive      Boolean  @default(false)
+  statusTiket        String   @default("off")
+  //display
+  head               Boolean  @default(false)
+  statusPertandingan String   @default("scheduled")
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+// 3. GOAL SCORER
+model scorer {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idPemain       String
+  foto           String
+  nama           String
+  menit          String
+  jenis          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+
+model fouls {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idPemain       String
+  foto           String
+  nama           String
+  menit          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model bobol {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idScorer       String   @unique
+  menit          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model poin {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idTeamKlas     String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model headToHead {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idTeamKlas     String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 4. YELLOW CARD
+model yellowCard {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idPemain       String
+  foto           String
+  nama           String
+  menit          String
+  status         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 5. RED CARD
+model redCard {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak String
+  idPertandingan String
+  idTeam         String
+  idPemain       String
+  foto           String
+  nama           String
+  menit          String
+  status         String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// TICKETING
+model venueTiket {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional  String
+  idVenue     String
+  gambar      String
+  keyGambar   String
+  title       String
+  keterangan  String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 1. KATEGORI TICKET
+model ketentuanTiket {
+  id        String   @id @default(cuid())
+  kategori  String
+  title     String
+  isi       String @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model kategoriTiket {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idHari         String
+  idBabak        String
+  idPertandingan String
+  idVenueTiket   String
+  //
+  title          String
+  //
+  harga          Int
+  //
+  warnaBg        String
+  textColor      String
+  grid           String
+  gridLaptop     String
+  overflow       String
+  //
+  seatCat        String
+  isPajak        Boolean
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 2. NOMOR TEMPAT DUDUK
+model nomorSeat {
+  id              String   @id @default(cuid())
+  idKompetisi     String
+  idRegional      String
+  idNomorTanding  String
+  idHari          String
+  idBabak         String
+  idPertandingan  String
+  idKategoriTiket String
+  title           String
+  isActive        Boolean  @default(true)
+  jmlNonSeatJual  Int      @default(0)
+  jmlNonSeatBeli  Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// 4. TRANSAKSI TIKET (TIKET TERJUAL)
+model ticket {
+  id              String   @id @default(cuid())
+  idKompetisi     String
+  idRegional      String
+  idNomorTanding  String
+  idHari          String
+  idBabak         String
+  idPertandingan  String
+  idKategoriTiket String
+  idSeat          String
+  //
+  kompetisi       String
+  regional        String
+  nomorTanding    String
+  hariKe          String
+  babak           String
+  kategoriTiket   String
+  //
+  timA            String
+  timB            String
+  logoA           String
+  logoB           String
+  tanggal         String
+  waktu           String
+  venue           String
+  //
+  idTransaksi     String
+  idUser          String
+  nama            String
+  email           String
+  noTelp          String
+  harga           Int
+  pajak           Int
+  disc            Int
+  total           Int
+  noSeat          String
+  jenisBayar      String
+  statusBayar     String
+  pelunas         String
+  //
+  isActive        Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+// 5. CART
+// 6. ADMIN MANUAL
+
+// DANCE COMPETITION
+model kompetisiDance {
+  id        String   @id @default(cuid())
+  logo      String
+  keyLogo   String
+  title     String
+  mainComp  String
+  regional  String
+  venue     String
+  subTitle  String
+  deskripsi String
+  isActive Boolean @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model babakDance {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  title       String
+  tanggal     String
+  logo      String
+  keyLogo   String
+  isActive Boolean @default(false)
+  isVote Boolean @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model teamDance {
+  id                 String   @id @default(cuid())
+  idKompetisi        String
+  idBabak            String
+  kodeAkses          String
+  namaSekolah        String
+  namaTim            String   @default("-")
+  tema               String   @default("-")
+  logo               String
+  keyLogo            String
+  //regis
+  suratPengantar     String   @default("/dokumen.jpg")
+  keySuratPengantar  String   @default("/dokumen.jpg")
+  admJumlah          Int      @default(0)
+  bayarJumlah        Int      @default(0)
+  statusBayar        String   @default("-")
+  //persyaratan
+  suratIjin          String   @default("/dokumen.jpg")
+  keySuratIjin       String   @default("/dokumen.jpg")
+  suratPernyataan    String   @default("/dokumen.jpg")
+  keySuratPernyataan String   @default("/dokumen.jpg")
+  fotoTim            String   @default("/user.jpg")
+  keyFotoTim         String   @default("/user.jpg")
+  //verif
+  statusVerif        String   @default("belum")
+  //
+  performYt          String?
+  createdAt          DateTime @default(now())
+  updatedAt          DateTime @updatedAt
+}
+
+model pemainDance {
+  id              String   @id @default(cuid())
+  idKompetisi     String
+  idBabak         String
+  idTeam          String
+  idUser          String   @unique
+  foto            String   @default("/user.jpg")
+  keyFoto         String   @default("/user.jpg")
+  nama            String?
+  tempatLahir     String?
+  tanggalLahir    String?
+  alamat          String?
+  email           String?
+  noTelp          String?
+  timSekolah      String
+  //persyaratan
+  kartuPelajar    String   @default("/dokumen.jpg")
+  keyKartuPelajar String   @default("/dokumen.jpg")
+  statement       String   @default("/dokumen.jpg")
+  keyStatement    String   @default("/dokumen.jpg")
+  //screening
+  statusVerif     String   @default("Belum Terverifikasi")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+}
+
+model danceVote {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idBabak     String
+  idUser      String
+  email       String
+  nama        String
+  //
+  idTeam      String
+  tim         String
+  sekolah     String
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model nilaiDance {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idBabak     String
+  idTeam      String
+  //
+  title       String
+  subTitle    String
+  predikat    String?
+  nilai       Float    @default(0)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// SHOPPING
+
+// 1. PRODUCT
+model produk {
+  id        String   @id @default(cuid())
+  title     String
+  image1    String
+  image2    String
+  image3    String
+  jenis     String
+  kategori  String
+  sub1      String   @default("no data")
+  sub2      String   @default("no data")
+  sub3      String   @default("no data")
+  berat     Int
+  stok      Int
+  harga     Int
+  hargaDisc Int      @default(0)
+  discLabel String   @default("no")
+  status    String   @default("on sale")
+  deskripsi String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 2. CART PRODUCT
+model chart {
+  id        String   @id @default(cuid())
+  idUser    String
+  idProduct String
+  qty       Int
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+//produk sementara
+model kategoriProdukSmt {
+  id        String   @id @default(cuid())
+  logo      String
+  keyLogo   String
+  gambar    String
+  keyGambar String
+  title     String
+  deskripsi String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model produkSmt {
+  id            String   @id @default(cuid())
+  idKategoriSmt String
+  kategori      String
+  jenis         String
+  title         String
+  deskripsi     String
+  image1        String
+  keyImage1     String
+  image2        String
+  keyImage2     String
+  image3        String
+  keyImage3     String
+  harga         Int
+  hargaDisc     Int      @default(0)
+  discLabel     String   @default("no")
+  status        String   @default("sale")
+  link1         String
+  link2         String
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+}
+
+// SUPPORTIVE
+// 1. SUPPORTIVE COMPETITION
+model kompetisiSup {
+  id        String   @id @default(cuid())
+  logo      String
+  keyLogo   String
+  title     String
+  mainComp  String
+  regional  String
+  venue     String
+  subTitle  String
+  deskripsi String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 2. BABAK
+model babakSup {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  poster         String
+  keyPoster      String
+  title          String
+  tanggal        String
+  isActivePoster String   @default("off")
+  isVote Boolean @default(false)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// 3. NILAI + TEAM
+model nilaiSup {
+  id          String  @id @default(cuid())
+  idKompetisi String
+  idBabak     String
+  logo        String
+  keyLogo     String
+  gambar      String
+  keyGambar   String
+  namaTim     String
+  sekolah     String
+  kode        String
+  chants      String? @db.Text
+
+  //chants
+  musikalitasN String?
+  musikalitasP Float   @default(0)
+  musikalitas  Float   @default(0)
+
+  lirikN String?
+  lirikP Float   @default(0)
+  lirik  Float   @default(0)
+
+  originalitasN String?
+  originalitasP Float   @default(0)
+  originalitas  Float   @default(0)
+
+  jumlahN String?
+  jumlahP Float   @default(0)
+  jumlah  Float   @default(0)
+
+  //choreo
+  artistikN String?
+  artistikP Float   @default(0)
+  artistik  Float   @default(0)
+
+  keragamanN String?
+  keragamanP Float   @default(0)
+  keragaman  Float   @default(0)
+
+  maskotN String?
+  maskotP Float   @default(0)
+  maskot  Float   @default(0)
+
+  //kekompakan
+  bernyanyiN String?
+  bernyanyiP Float   @default(0)
+  bernyanyi  Float   @default(0)
+
+  tabuhanN String?
+  tabuhanP Float   @default(0)
+  tabuhan  Float   @default(0)
+
+  tepukanN String?
+  tepukanP Float   @default(0)
+  tepukan  Float   @default(0)
+
+  aksiKoreoN String?
+  aksiKoreoP Float   @default(0)
+  aksiKoreo  Float   @default(0)
+
+  dressCodeN String?
+  dressCodeP Float   @default(0)
+  dressCode  Float   @default(0)
+
+  //kerapihan
+  barisanN String?
+  barisanP Float   @default(0)
+  barisan  Float   @default(0)
+
+  //kehadiran
+  kehadiranN String?
+  kehadiranP Float   @default(0)
+  kehadiran  Float   @default(0)
+
+  //respect
+  panitiaN String?
+  panitiaP Float   @default(0)
+  panitia  Float   @default(0)
+
+  suporterLawanN String?
+  suporterLawanP Float   @default(0)
+  suporterLawan  Float   @default(0)
+
+  actionN String?
+  actionP Float   @default(0)
+  action  Float   @default(0)
+
+  //ketertiban
+  luarN String?
+  luarP Float   @default(0)
+  luar  Float   @default(0)
+
+  dalamN String?
+  dalamP Float   @default(0)
+  dalam  Float   @default(0)
+
+  //konsistensi
+  konsistensiN String?
+  konsistensiP Float   @default(0)
+  konsistensi  Float   @default(0)
+
+  //k-vote
+  kVoteN String?
+  kVoteP Float   @default(0)
+  kVote  Float   @default(0)
+
+  //p-vote
+  pVoteN String?
+  pVoteP Float   @default(0)
+  pVote  Float   @default(0)
+
+  total       Float  @default(0)
+  statusBabak String @default("non")
+
+  kVoteFinal Float @default(0)
+
+  performYt String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model pemainSup {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idBabak     String
+  idTeam      String
+  idUser      String   @unique
+  sekolah     String
+  foto        String
+  keyFoto     String
+  nama        String
+  jabatan     String
+  noTelp      String
+  email       String
+  statusVerif String @default("Belum Terverifikasi")
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 4. K-VOTE
+model kVote {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idBabak     String
+  idUser      String
+  email       String
+  nama        String
+  //
+  idTeamA     String
+  timA        String
+  sekolahA    String
+  idTeamB     String
+  timB        String
+  sekolahB    String
+  idTeamC     String
+  timC        String
+  sekolahC    String
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 5. P-VOTE
+model pVote {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idBabak     String
+  idUser      String
+  email       String
+  nama        String
+  //
+  idTeam      String
+  tim         String
+  sekolah     String
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+// 6. Player Vote
+model pemainVote {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional String
+  idNomorTanding String
+  idUser      String @unique
+  email       String
+  //
+  idTeam String
+  idPemain    String
+  foto    String
+  nama    String
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model topPemainVote {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idPertandingan String
+  idTeam         String
+  idPemain       String   @unique
+  foto           String
+  nama           String
+  jmlVote        Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// DOCUMENTATION
+model vendorDok {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional String
+  logo        String
+  keyLogo     String
+  namaVendor     String
+  deskripsi   String
+  noTelp      String
+  link      String
+  kodeAkses      String
+  statusVerif String @default("Belum Terverifikasi")
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+model pemainDok {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional  String
+  idVendor    String
+  idUser      String   @unique
+  vendor        String
+  foto        String
+  keyFoto     String
+  nama        String
+  jabatan     String
+  noTelp      String
+  tempatLahir     String?
+  tanggalLahir    String?
+  alamat          String?
+  email       String
+  statusVerif String @default("Belum Terverifikasi")
+  //
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model imageDok {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  idHari         String
+  idPertandingan String
+  idVendor       String
+  idPemain       String
+  gambar         String
+  keyGambar      String
+  //
+  harga          Int      @default(0)
+  isActive       Boolean
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model cartDok {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  idHari         String
+  idPertandingan String
+  idVendor       String
+  gambar         String
+  keyGambar      String
+  idUser         String
+  idImage        String
+  //
+  harga          Int      @default(0)
+  isActive       Boolean
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model imageDokTrans {
+  id             String   @id @default(cuid())
+  idKompetisi    String
+  idRegional     String
+  idNomorTanding String
+  idBabak        String
+  idHari         String
+  idPertandingan String
+  idVendor       String
+  idImage       String
+  gambar         String
+  keyGambar      String
+  //
+  idTransaksi    String
+  idUser         String
+  email          String
+  harga          Int      @default(0)
+  isActive       Boolean
+  pelunas          String
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+// KERJASAMA
+
+// ABOUT US
+
+// 1. ABOUT
+model aboutus {
+  id        String   @id @default(cuid())
+  title     String
+  subTitle  String
+  isi       String @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 2. BOARD OF COMMITTEE
+model boardCommittee {
+  id        String   @id @default(cuid())
+  foto      String
+  keyFoto   String
+  nama      String
+  kategori  String
+  jabatan   String
+  noTelp    String
+  email     String
+  ig        String
+  igLink    String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 3. INFORMASI
+model informasi {
+  id        String   @id @default(cuid())
+  kategori  String
+  title     String
+  subTitle  String
+  isi       String @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+// 4. DOKUMEN-DOKUMEN
+model dokumen {
+  id         String   @id @default(cuid())
+  kategori   String
+  gambar     String
+  keyGambar  String
+  filePdf    String
+  keyFilePdf String
+  title      String
+  subTitle   String
+  isi        String @db.Text
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+}
+
+// WEB COMPONENTS
+
+model gambar {
+  id        String   @id @default(cuid())
+  kategori  String
+  title     String
+  image     String
+  keyImage  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model youtube {
+  id        String   @id @default(cuid())
+  kategori  String
+  title     String
+  kode      String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model gallery {
+  id          String   @id @default(cuid())
+  idKompetisi String
+  idRegional  String
+  idHari      String
+  kategori    String
+  title       String
+  image       String
+  keyImage    String
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
